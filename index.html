@@ -376,7 +376,7 @@ function setMode(m){MODE=m;js_('tu_mode',m);$('#md2').value=m;document.body.clas
 function fbc(){const c=A&&A.get('_fbcfg');return c&&c.apiKey&&c.projectId?c:{apiKey:'AIzaSyBJkKJo8FR_SnKzDCwXxfr0T7eHcwJb2HM',projectId:'tirto-04'}}
 async function token(){if(TOK&&Date.now()-TOKT<3e6)return TOK;const k=fbc().apiKey,rt=jg('tu_fbrt','');let j={};
 if(rt){j=await(await fetch('https://securetoken.googleapis.com/v1/token?key='+k,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(rt)})).json()}
-if(!j.id_token){j=await(await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+k,{method:'POST',headers:{'Content-Type':'application/json'},body:'{"returnSecureToken":true}'})).json()}
+if(!j.id_token){localStorage.removeItem('rekap_ok');location.replace('https://guruhwijaya.github.io/Tirto-04/');throw new Error('belum login')}
 TOK=j.id_token||j.idToken;if(!TOK)throw new Error('login Firebase gagal');TOKT=Date.now();js_('tu_fbrt',j.refresh_token||j.refreshToken);return TOK}
 const root=()=>'projects/'+fbc().projectId+'/databases/(default)/documents';
 async function fb(path,body){const r=await fetch('https://firestore.googleapis.com/v1/'+root()+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await token()},body:JSON.stringify(body)});if(!r.ok)throw new Error('Firebase '+r.status);return r.json()}
