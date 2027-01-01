@@ -105,6 +105,8 @@ function urutan(N){const R=["RT 1","RT 2","RT 2 Embong Isor","RT 3"];return N.ma
 let CU=null;try{CU=JSON.parse(localStorage.getItem('tu_cust'))}catch(e){}
 function pakai(){if(!CU)return;const N=N0.concat((CU.ext||[]).filter(v=>v!=='AGUNG RT.03'));RTX=CU.rt||{};NOX=CU.no||{};
 N.forEach((n,i)=>{const t=(CU.tar||{})[i+1],k=S.k[i]||[n,500,10000];S.k[i]=[(CU.ren||{})[i+1]||n,t?t[0]:k[1],t?t[1]:k[2]]})}
+async function ikutCfg(){try{const j=await(await fetch(AGS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:ATK,action:'get',key:'_cfg'})})).json(),c=j.ok&&j.row&&j.row.data;
+if(c&&(c.sv===2||c.sv===3)){if(Number.isInteger(c.ts))JD.ts=c.ts;if(Number.isInteger(c.te))JD.te=c.te;JD.tl=c.tl===1?1:0}}catch(e){}}
 async function ikut(){try{const j=await(await fetch(AGS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:ATK,action:'get',key:'_cust'})})).json();
 if(!j.ok||!j.row||!j.row.data)return;CU=j.row.data;try{localStorage.setItem('tu_cust',JSON.stringify(CU))}catch(e){}pakai();if(document.activeElement?.tagName!=='INPUT')render()}catch(e){}}
 function rows(){const a=S.r[pv(P)]||[],b=S.r[P]||[];const del=new Set((CU&&CU.del)||[]);return urutan(S.k).filter(i=>!del.has(i+1)).map(i=>{const k=S.k[i],lalu=a[i]??null,ini=b[i]??null,ok=lalu!==null&&ini!==null,pk=ok?ini-lalu:null,tot=ok?pk*k[1]+S.b:null;return{i,no:noS(i+1),n:k[0],t:k[1],m:k[2],lalu,ini,pk,tot,fin:ok?Math.max(tot,k[2]):null}})}
@@ -112,7 +114,7 @@ const sum=(R,f)=>R.reduce((a,r)=>a+(r[f]||0),0);
 /* ===== tampilan ===== */
 const v1=()=>`<div class=pg1><div class=bar><label>Bulan<input type=month id=pm value="${P}"></label><input id=q placeholder="Cari nama…" value="${esc(Q)}"></div>
 <p class=sm id=sm></p><div class=sc><table><thead><tr><th>No<th class=l>Nama<th>Bulan lalu<th>Bulan ini<th></thead><tbody id=tb></tbody></table></div>
-<div class=bar><button id=phb class=pri>📷 Foto buku</button><button id=imp>📥 Impor angka</button><button id=x1>Unduh Excel daftar</button><button id=lkb>${lk(P)?'🔓 Buka kunci':'🔒 Kunci bulan'}</button><button id=rs class=ghost>Reset ke data awal</button></div></div>`;
+<div class=bar><button id=phb class=pri>📷 Foto buku</button><button id=imp>📥 Impor angka</button><button id=ka class=pri>📤 Kirim ke Admin</button><button id=x1>Unduh Excel daftar</button><button id=lkb>${lk(P)?'🔓 Buka kunci':'🔒 Kunci bulan'}</button><button id=rs class=ghost>Reset ke data awal</button></div></div>`;
 function sm(){const nr=Object.keys(S.f[P]||{}).length+Object.keys(S.f[pv(P)]||{}).length,a=rows(),f=a.filter(r=>r.ini!=null).length;$('#sm').textContent=`${f} dari ${a.length} konsumen terisi · bulan lalu: ${lab(pv(P))}${nr?' · ⚠ '+nr+' ragu':''}${lk(P)?' · 🔒 '+lab(P)+' terkunci':''}`}
 const lk=m=>(S.lk||[]).includes(m);
 const cls=r=>r.pk<0?'bad':r.pk>=500?'hi':S.f[P]?.[r.i]?'ragu':'';
@@ -129,7 +131,7 @@ let PAPER=(()=>{try{const v=localStorage.getItem('tu_paper');return PS[v]?v:'a4'
 const pap=()=>PS[PAPER]||PS.a4,cRows=()=>Math.max(1,Math.floor((pap()[1]-11)/CH));
 const papSel=()=>`<label>Kertas<select id=pap>${Object.keys(PS).map(k=>`<option value=${k} ${k===PAPER?'selected':''}>${PS[k][2]}</option>`).join('')}</select></label>`;
 const cd=r=>r?`<div class=card><h4>AIR BERSIH “TIRTO UTOMO” RW 04 - JUNREJO</h4>
-<div class=r><span>Bulan Tagihan</span><b class=v>${lab(P)}</b></div><div class=r><span>Nama Konsumen</span><b class=v>${esc(r.n)}</b></div>
+<div class=r><span>Tagihan Bulan</span><b class=v>${bbr(lab(P))}</b></div><div class=r><span>Nama Konsumen</span><b class=v>${esc(r.n)}</b></div>
 <div class=r><span>Jml Meter Bulan Lalu</span><span>:</span><span class=n>${r.lalu??''}</span></div><div class=r><span>Jml Meter Bulan Ini</span><span>:</span><span class=n>${r.ini??''}</span></div><div class=r><span>Jml Meter</span><span>:</span><span class=n>${r.pk??''}</span></div>
 <div class=r></div><div class=r><span>Total Tagihan</span><span>:</span><b class=n>${rp(r.fin)}</b></div><div class=r></div>
 <p><span>UNTUK KOMPLAIN, LANGSUNG KE PAK TARI</span><b>${r.no}</b></p></div>`:'<div></div>';
@@ -145,7 +147,7 @@ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]))
 const wbOut=(ws,nm,f)=>{const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,nm);dl(f,XLSX.write(wb,{bookType:'xlsx',type:'array'}))};
 const tag=()=>P.replace('-','_');
 function xDaftar(){const A=[['NO','NAMA KONSUMEN','TARIF / M3','MINIMAL TAGIHAN','METER '+lab(pv(P)),'METER '+lab(P)]];rows().forEach(r=>A.push([r.no,r.n,r.t,r.m,r.lalu??'',r.ini??'']));const w=XLSX.utils.aoa_to_sheet(A);w['!cols']=[{wch:6},{wch:24},{wch:12},{wch:16},{wch:18},{wch:18}];wbOut(w,'NAMA KONSUMEN','Daftar_Konsumen_'+tag()+'.xlsx')}
-function xIuran(){const R=rows(),A=[['LEMBAR BACA METER\nAIR BERSIH "TIRTO UTOMO" - JUNREJO - RW.04\nTAGIHAN BULAN : '+lab(P)],[],[],['NO','NAMA KONSUMEN','Meter\nBulan lalu','Meter\nBulan Ini','Jumlah\nPemakaian','Beban','Total\nTagihan','Total\n<10K = 10K']];
+function xIuran(){const R=rows(),A=[['LEMBAR BACA METER\nAIR BERSIH "TIRTO UTOMO" - JUNREJO - RW.04\nTAGIHAN BULAN : '+bbr(lab(P))],[],[],['NO','NAMA KONSUMEN','Meter\nBulan lalu','Meter\nBulan Ini','Jumlah\nPemakaian','Beban','Total\nTagihan','Total\n<10K = 10K']];
 R.forEach((r,j)=>{const n=5+j,o=r.pk!=null;A.push([r.no,r.n,o?r.lalu:'',o?r.ini:'',o?{t:'n',v:r.pk,f:`D${n}-C${n}`}:'',S.b,o?{t:'n',v:r.tot,f:`E${n}*${r.t}+F${n}`,z:Z}:'',o?{t:'n',v:r.fin,f:`MAX(G${n},${r.m})`,z:Z}:''])});
 const e=5+R.length;A.push(['','','','','TOTAL TAGIHAN','',{t:'n',v:sum(R,'tot'),f:`SUM(G5:G${e-1})`,z:Z},{t:'n',v:sum(R,'fin'),f:`SUM(H5:H${e-1})`,z:Z}]);
 const w=XLSX.utils.aoa_to_sheet(A);w['!merges']=[{s:{r:0,c:0},e:{r:2,c:7}}];w['!cols']=[{wch:5},{wch:24},{wch:12},{wch:12},{wch:12},{wch:10},{wch:14},{wch:14}];wbOut(w,'REAL TOTAL IURAN','Real_Total_Iuran_'+tag()+'.xlsx')}
@@ -158,28 +160,64 @@ ws.mergeCells(top,c0,top+1,c0+3);ws.mergeCells(top+10,c0,top+10,c0+2);
 const T=cell(0,0);T.value='AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO';T.font=F(11,1);T.alignment={horizontal:'center',...VC};
 const lb=(r,s)=>{const x=cell(r,0);x.value=s;x.font=F(10);x.alignment={horizontal:'left',...VC}};
 lb(2,'Bulan Tagihan');lb(3,'Nama Konsumen');lb(4,'Jml Meter Bulan Lalu');lb(5,'Jml Meter Bulan Ini');lb(6,'Jml Meter');lb(8,'Total Tagihan');
-[[2,lab(P)],[3,c.n]].forEach(([r,v])=>{const x=cell(r,1);x.value=v;x.font=F(11,1);x.alignment=VC});
+[[2,bbr(lab(P))],[3,c.n]].forEach(([r,v])=>{const x=cell(r,1);x.value=v;x.font=F(11,1);x.alignment=VC});
 [[4,c.lalu],[5,c.ini],[6,c.pk],[8,c.fin]].forEach(([r,v])=>{const a=cell(r,1);a.value=':';a.font=F(11);a.alignment=VC;const x=cell(r,3);x.value=v??null;x.font=F(11,r===8);x.alignment={horizontal:'right',...VC};if(r===8)x.numFmt=Z});
 const f=cell(10,0);f.value='UNTUK KOMPLAIN, LANGSUNG KE PAK TARI';f.font=F(10);f.alignment={horizontal:'center',...VC};const nn=cell(10,3);nn.value=c.no;nn.font=F(11,1);nn.alignment={horizontal:'right',...VC};
 for(let r=0;r<11;r++)for(let q=0;q<4;q++){const b={};if(q===0)b.left=M;if(q===3)b.right=M;if(r===0)b.top=M;if(r===1||r===10)b.bottom=M;cell(r,q).border=b}});
 for(let k=1;k<nP;k++)ws.getRow(k*55).addPageBreak();
 dl('Kartu_'+tag()+'.xlsx',await wb.xlsx.writeBuffer())}
-function pIuran(){const R=rows(),[W,H]=pap(),d=new jspdf.jsPDF('p','mm',[W,H]),mg=(W-190)/2;d.setFont('helvetica','bold');d.setFontSize(10);
-['LEMBAR BACA METER','AIR BERSIH "TIRTO UTOMO" - JUNREJO - RW.04','TAGIHAN BULAN : '+lab(P)].forEach((t,i)=>d.text(t,W/2,12+i*5,{align:'center'}));
+const okR=r=>r.pk!=null&&r.pk>=0;
+function pIuran(){const R=rows(),[W,H]=pap(),d=new jspdf.jsPDF('p','mm',[W,H]),mg=(W-190)/2,m=+P.slice(5)-1,y=+P.slice(0,4);
+['LEMBAR BACA METER','AIR BERSIH "TIRTO UTOMO" - JUNREJO - RW.04','TAGIHAN BULAN : '+bbr(lab(P)),JD.tl?'':'Pemakaian Bulan '+ttl(BL[m])+' '+y].forEach((t,i)=>{d.setFont('helvetica',i===3?'normal':'bold');d.setFontSize(i===2?14:i===3?9:10);d.text(t,W/2,[12,17,24,29][i],{align:'center'})});
 const cs={0:{halign:'center',cellWidth:14},1:{cellWidth:38}};for(let i=2;i<8;i++)cs[i]={halign:'right',cellWidth:[22,22,22,20,26,26][i-2]};
-d.autoTable({startY:28,head:[['NO','NAMA KONSUMEN','Meter\nBulan lalu','Meter\nBulan Ini','Jumlah\nPemakaian','Beban','Total\nTagihan','Total\n<10K = 10K']],
-body:R.map(r=>[r.no,r.n,r.lalu??'',r.ini??'',r.pk??'',rp(S.b),rp(r.tot),rp(r.fin)]),foot:[[{content:'TOTAL TAGIHAN',colSpan:6,styles:{halign:'center'}},rp(sum(R,'tot')),rp(sum(R,'fin'))]],
-showFoot:'lastPage',theme:'grid',styles:{fontSize:8,cellPadding:1,textColor:0,lineColor:0,lineWidth:.1},headStyles:{fillColor:[221,221,221],textColor:0,halign:'center',valign:'middle'},footStyles:{fillColor:[221,221,221],textColor:0,halign:'right'},columnStyles:cs,didParseCell:h=>{if(h.section==='body'&&h.column.index===4&&typeof h.cell.raw==='number'){if(h.cell.raw<0)h.cell.styles.fillColor=[240,150,150];else if(h.cell.raw>=500)h.cell.styles.fillColor=[255,190,110]}if(h.section==='body'&&h.column.index===1&&/INDOMARET|ENDANG|ALFAMART|HISANA/i.test(String(h.cell.raw)))h.cell.styles.textColor=[220,0,0];if(h.section==='body'&&h.column.index===7&&R[h.row.index]&&R[h.row.index].fin!==null&&R[h.row.index].fin<=10000)h.cell.styles.fillColor=[217,217,217]},margin:{left:mg,right:mg,top:10,bottom:10}});
-return['Real_Total_Iuran_'+tag()+'.pdf',d]}
+d.autoTable({startY:33,head:[['NO','NAMA KONSUMEN','Meter\nBulan lalu','Meter\nBulan Ini','Jumlah\nPemakaian','Beban','Total\nTagihan','Total\n<10K = 10K']],
+body:R.map(r=>[r.no,r.n,r.lalu??'',r.ini??'',r.pk??'',okR(r)?rp(S.b):'',okR(r)?rp(r.tot):'',okR(r)?rp(r.fin):'']),
+foot:[[{content:'TOTAL TAGIHAN',colSpan:6,styles:{halign:'center'}},rp(sum(R.filter(okR),'tot')),rp(sum(R.filter(okR),'fin'))]],
+showFoot:'lastPage',theme:'grid',styles:{fontSize:8,cellPadding:1,textColor:0,lineColor:0,lineWidth:.1},headStyles:{fillColor:[221,221,221],textColor:0,halign:'center',valign:'middle'},footStyles:{fillColor:[221,221,221],textColor:0,halign:'right'},columnStyles:cs,
+didParseCell:h=>{if(h.section!=='body')return;const r=R[h.row.index],c=h.column.index;if(!r)return;
+if(c===4&&typeof h.cell.raw==='number'){if(h.cell.raw<0)h.cell.styles.fillColor=[240,150,150];else if(h.cell.raw>=500)h.cell.styles.fillColor=[255,190,110]}
+if(c===1&&r.m===50000)h.cell.styles.textColor=[220,0,0];
+if(c===7&&okR(r)&&r.fin<=10000)h.cell.styles.fillColor=[217,217,217]},
+margin:{left:mg,right:mg,top:10,bottom:10}});
+return['rekap-meter-'+P+'.pdf',d]}
 const K=25.4/96*.97,PT=25.4/72*.97,CWL=[128,69,69,71].map(v=>v*K),CWR=[128,69,69,74].map(v=>v*K),GAP=69*K,RH=[15,15.75,15,15,15,15,15,15,15,15,15.75].map(v=>v*PT),CH=RH.reduce((a,b)=>a+b),SM=a=>a.reduce((x,y)=>x+y);
-function card(d,x,y,w,r){const W=SM(w),ry=i=>y+SM(RH.slice(0,i)),mid=i=>ry(i)+RH[i]/2+1.2,R=x+W-1.2;d.setDrawColor(0);d.setLineWidth(.5);d.rect(x,y,W,CH);d.line(x,ry(2),x+W,ry(2));
-d.setFont('helvetica','bold');d.setFontSize(10);d.text('AIR BERSIH "TIRTO UTOMO" RW 04 - JUNREJO',x+W/2,y+(RH[0]+RH[1])/2+1.3,{align:'center'});
-const lb=(i,s)=>{d.setFont('helvetica','normal');d.setFontSize(9);d.text(s,x+1.2,mid(i))},cx=x+w[0]+.8;
-lb(2,'Bulan Tagihan');lb(3,'Nama Konsumen');lb(4,'Jml Meter Bulan Lalu');lb(5,'Jml Meter Bulan Ini');lb(6,'Jml Meter');lb(8,'Total Tagihan');
-d.setFont('helvetica','bold');d.setFontSize(10);d.text(lab(P),cx,mid(2));d.text(r.n,cx,mid(3));
-[[4,r.lalu],[5,r.ini],[6,r.pk],[8,r.fin==null?'':rp(r.fin)]].forEach(([i,v])=>{d.setFont('helvetica','normal');d.setFontSize(10);d.text(':',cx,mid(i));d.setFont('helvetica',i===8?'bold':'normal');d.text(String(v??''),R,mid(i),{align:'right'})});
-d.setFont('helvetica','normal');d.setFontSize(8.5);d.text('UNTUK KOMPLAIN, LANGSUNG KE PAK TARI',x+(w[0]+w[1]+w[2])/2,mid(10),{align:'center'});d.setFont('helvetica','bold');d.setFontSize(10);d.text(r.no,R,mid(10),{align:'right'})}
-function pKartu(){const L=cl(),[W,H]=pap(),rw=cRows(),n=rw*2,xo=(W-210)/2,d=new jspdf.jsPDF('p','mm',[W,H]);L.forEach((r,j)=>{const k=j%n,rc=k>=rw;if(!k&&j)d.addPage();card(d,5+xo+(rc?SM(CWL)+GAP:0),6+(k%rw)*CH,rc?CWR:CWL,r)});if(!L.length)d.text('Belum ada data',20,20);return['Kartu_'+tag()+'.pdf',d]}
+/* ===== PDF sama dengan Admin Tirto ===== */
+const JD={ts:1,te:20,tl:0};
+const ttl=s=>s.charAt(0)+s.slice(1).toLowerCase();
+const blnX=b=>{const[n,y]=String(b).split(' '),i=BL.indexOf(n.toUpperCase());return JD.tl?[i,+y]:[(i+1)%12,i===11?+y+1:+y]};
+const rtNo=no=>String(noS(no)).replace(/^RT\s*(\w+)-(\w+)$/,"RT. $1 | $2");
+const bbr=b=>{const[i,y]=blnX(b);return BL[i]+' '+y};
+const pkc=b=>JD.tl?'':'Pemakaian Bulan '+ttl(String(b).split(' ')[0]);
+const ktr=b=>{const[i,y]=blnX(b);return'Pembayaran tgl '+JD.ts+'–'+JD.te+' '+ttl(BL[i])+' '+y};
+const rpE=rp;
+function cuts(d,xo,rw,cnt){const lc=Math.min(cnt,rw),rc=Math.max(0,cnt-rw),xm=xo+SM(CWL)+GAP/2,xe=xo+2*SM(CWL)+GAP+3;
+d.setDrawColor(110,110,110);d.setLineWidth(.2);d.setLineDashPattern([1.6,1.6],0);
+if(rc>0)d.line(xm,6,xm,6+lc*CH);
+for(let i=1;i<lc;i++)d.line(xo-3,6+i*CH,xm,6+i*CH);
+for(let i=1;i<rc;i++)d.line(xm,6+i*CH,xe,6+i*CH);
+d.setLineDashPattern([],0);d.setDrawColor(0,0,0)}
+function card(d,bln,x,y0,w,r){const W=SM(w),H=CH-2.4,y=y0+1.2,BK=[0,0,0],GY=[55,55,55],
+ t=(s,px,py,sz,b,c,al)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(sz);d.setTextColor(c[0],c[1],c[2]);d.text(String(s),px,py,{align:al||'left'})},
+ fit=(s,mw,sz,b)=>{d.setFont('helvetica',b?'bold':'normal');d.setFontSize(sz);while(sz>6&&d.getTextWidth(s)>mw){sz-=.5;d.setFontSize(sz)}return sz};
+d.setDrawColor(0,0,0);d.setFillColor(25,25,25);d.roundedRect(x,y,W,10.5,2.2,2.2,'F');d.rect(x,y+5,W,5.5,'F');d.setFillColor(255,255,255);
+d.circle(x+6,y+6.1,2.1,'F');d.triangle(x+6,y+1.8,x+4.05,y+5.3,x+7.95,y+5.3,'F');
+t('AIR BERSIH "TIRTO UTOMO"',x+11,y+5.1,9.5,1,[255,255,255]);t('RW 04 - JUNREJO',x+11,y+8.6,7,0,[215,215,215]);
+d.roundedRect(x+W-27,y+2.3,24,5.9,1.5,1.5,'F');const [rA,rB]=rtNo(r.i+1).split(' | ');if(rB){t(rA,x+W-21,y+6.4,7.5,0,BK,'center');d.setFont('times','bold');d.setFontSize(13);d.setTextColor(0,0,0);d.text(String(rB),x+W-9,y+6.8,{align:'center'});d.setLineWidth(.4);d.line(x+W-16,y+2.3,x+W-16,y+8.2)}else t(rA,x+W-15,y+6.4,8,1,BK,'center');d.setFillColor(0,0,0);
+t('Tagihan Bulan',x+4,y+13.6,7,0,GY);d.setFont('helvetica','bold');d.setFontSize(10);const w1=d.getTextWidth(bbr(bln));d.setFont('helvetica','normal');d.setFontSize(6.5);const cx=x+W-4-Math.max(w1,d.getTextWidth(pkc(bln)))/2;t(bbr(bln),cx,y+14.1,10,1,BK,'center');
+t(pkc(bln),cx,y+17.4,6.5,0,GY,'center');
+d.setLineWidth(.2);d.line(x+3,y+18.5,x+W-3,y+18.5);
+const nm=String(r.n==null?'':r.n);t('Nama Konsumen',x+4,y+21.4,6.5,0,GY);t(nm,x+4,y+27,fit(nm,W-8,12.5,1),1,BK);
+const bw=(W-12)/3,LBL=['Meter Bulan Lalu','Meter Bulan Ini','Jumlah Meter'],VAL=[r.lalu,r.ini,r.pk];
+VAL.forEach((v,k)=>{const bx=x+4+k*(bw+2);d.setLineWidth(k===2?.7:.3);d.roundedRect(bx,y+29.3,bw,11,1.5,1.5,'S');
+ t(LBL[k],bx+bw/2,y+32.9,6,0,GY,'center');t(v==null||v===''?'-':v,bx+bw/2,y+38.4,11,1,BK,'center')});
+d.setLineWidth(.7);d.roundedRect(x+4,y+42,W-8,7.8,1.6,1.6,'S');
+t(r.lunas?'LUNAS':'Total Tagihan',x+7,y+47.5,r.lunas?12:8.5,1,BK);t(r.fin==null?'-':rpE(r.fin),x+W-7,y+47.8,13,1,BK,'right');
+t(ktr(bln).toUpperCase(),x+W/2,y+H-1.4,6,0,GY,'center');
+d.setLineWidth(.5);d.roundedRect(x,y,W,H,2.2,2.2,'S');
+d.setTextColor(0,0,0)}
+function pKartu(){const R=rows().map(r=>okR(r)?r:{...r,pk:null,fin:null}),L=SK?R.filter(r=>r.fin!=null):R,bln=lab(P),[W,H]=pap(),rw=cRows(),n=rw*2,xo=(W-(2*SM(CWL)+GAP))/2,d=new jspdf.jsPDF('p','mm',[W,H]);
+L.forEach((r,j)=>{const k=j%n,rc=k>=rw;if(!k){if(j)d.addPage();cuts(d,xo,rw,Math.min(n,L.length-j))}card(d,bln,xo+(rc?SM(CWL)+GAP:0),6+(k%rw)*CH,CWL,r)});
+if(!L.length)d.text('Belum ada data',20,20);return['kartu-'+ttl(bln.split(' ')[0]).toLowerCase()+'-'+bln.split(' ')[1]+'.pdf',d]}
 const ld=u=>new Promise((y,n)=>{const s=document.createElement('script');s.src=u;s.onload=y;s.onerror=n;document.head.appendChild(s)});let PV=null;
 async function view(f){PV=f();$('#pv').hidden=false;$('#pv').innerHTML=`<div class=pvh><b>${PV[0]}</b><span><button id=pvd class=pri>Unduh</button> <button id=pvc>Tutup</button></span></div><div class=pvb id=pvb><p class=sm>Menyiapkan PDF…</p></div>`;
 try{const B='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';if(!window.pdfjsLib){await ld(B+'pdf.min.js');await ld(B+'pdf.worker.min.js')}pdfjsLib.GlobalWorkerOptions.workerSrc=B+'pdf.worker.min.js';
@@ -261,5 +299,41 @@ if(d.empty){dirty=true;push();return}
 if(d.v!==S.v){adopt(d);render();toast('Data diperbarui dari Google Sheet')}
 sy('✅ tersinkron')}catch(e){sy('⚠ offline')}}
 pull(true);setInterval(pull,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
-pakai();render();ikut();setInterval(ikut,60000);
+/* ===== kirim meter bulan P ke Admin Tirto (tanpa foto) ===== */
+const TR2="57155151721117252222225225555225522222522255225215115712515251522225212222522225122517255222225525221225525555222572522525527222225252522222252222222522222522222225255225522222522251112551111115155",MN2="00500505005000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",TV2={2:250,5:500,7:750,1:1000};
+let KA=null,KB=false;
+async function gsA(action,p){const j=await(await fetch(AGS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:ATK,action,...p})})).json();if(!j.ok)throw new Error(j.error||'gagal');return j}
+async function admData(){return new Map((await gsA('pull',{since:''})).rows.map(r=>[r.key,r.data]))}
+function susun(L){const[y,mm]=P.split('-').map(Number),m=mm-1,py=m?y:y-1,pm=(m+11)%12,c=L.get('_cust')||{},cfg=L.get('_cfg')||{};
+const maks=cfg.maxu>=50&&cfg.maxu<=5000?Math.round(cfg.maxu):300,del=new Set(c.del||[]),h={kunci:!!(L.get('_lock')||{})[y+'_'+m],kirim:[],ada:[],lewat:[],tanpa:[],beda:0,total:0,lalu:{}};
+for(const r of rows()){const no=r.i+1;if(del.has(no))continue;const nama=r.no+' '+r.n,old=L.get(no+'_'+y+'_'+m),p=L.get(no+'_'+py+'_'+pm),pa=p?p.a:((c.base||{})[no]??null);
+if(pa!=null){h.lalu[r.i]=pa;if(r.lalu!=null&&r.lalu!==pa)h.beda++}
+if(old){h.ada.push(nama+(r.ini!=null&&old.a!==r.ini?` (di Admin ${old.a}, di Rekap ${r.ini})`:''));continue}
+if(r.ini==null){h.lewat.push(nama+': belum diisi');continue}
+if(S.f[P]?.[r.i]){h.lewat.push(nama+': masih ditandai ⚠ ragu');continue}
+const a=r.ini,u=pa==null?null:a-pa;
+if(a<0||u<0){h.lewat.push(`${nama}: minus (${pa} → ${a})`);continue}
+if(u>maks){h.lewat.push(`${nama}: ${u} m³, lewat batas ${maks}`);continue}
+const o=(c.tar||{})[no],f=o?{t:o[0],m:o[1]}:TV2[TR2[no-1]]?{t:TV2[TR2[no-1]],m:MN2[no-1]==='5'?50000:10000}:null;
+const tg=u==null||!f?null:Math.max(5000+u*f.t,f.m);if(tg==null)h.tanpa.push(nama);else h.total+=tg;
+const d=new Date(),z=n=>String(n).padStart(2,'0');
+h.kirim.push({key:no+'_'+y+'_'+m,data:{ts:d.toISOString(),a,t:z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear(),j:z(d.getHours())+':'+z(d.getMinutes()),g:null,tr:f?f.t:null,mn:f?f.m:null,u,tg,p:'',nf:1,kb:0,src:'rekap'}})}
+return h}
+const daftar=(j,a)=>a.length?`<details><summary>${j}: ${a.length}</summary><p class=sm>${a.map(esc).join('<br>')}</p></details>`:'';
+const kaBox=h=>{$('#md').innerHTML=`<div class=mc style="max-height:85vh;overflow:auto"><h3>Kirim ke Admin — ${lab(P)}</h3>${h}</div>`;$('#md').hidden=false};
+async function kaCek(){kaBox('<p>Membaca data Admin…</p>');try{const h=susun(await admData());KA={...h,bulan:P};
+if(h.kunci){kaBox(`<p>🔒 ${lab(P)} sudah dikunci di Admin.</p><button id=cn>Tutup</button>`);return}
+kaBox(`<p><b>${h.kirim.length} konsumen siap dikirim</b> (tanpa foto)<br>Total tagihan: Rp${h.total.toLocaleString('id-ID')}</p>${daftar('Sudah ada di Admin, tidak ditimpa',h.ada)}${daftar('Dilewati',h.lewat)}${daftar('Tanpa angka bulan lalu, belum ada tagihan',h.tanpa)}${h.beda?`<p class=sm>⚠ ${h.beda} angka bulan lalu di Rekap beda dengan Admin. Yang dipakai angka Admin.</p>`:''}<div class=bar>${h.kirim.length?'<button id=kaya class=pri>✅ Kirim sekarang</button>':''}<button id=kaisi>Samakan bulan lalu saja</button><button id=cn class=ghost>Batal</button></div>`)}
+catch(e){kaBox(`<p>Gagal membaca Admin: ${esc(e.message)}. Cek sinyal lalu coba lagi.</p><button id=cn>Tutup</button>`)}}
+function kaSamakan(){const p=pv(KA.bulan);if(lk(p))return;for(const i in KA.lalu){(S.r[p]??=[])[i]=KA.lalu[i];if(S.f[p])delete S.f[p][i]}save();render()}
+async function kaKirim(){if(KB)return;KB=true;try{
+const h=susun(await admData());if(h.kunci)throw new Error('bulan sudah dikunci');
+for(let n=0;n<h.kirim.length;n+=50){const items=h.kirim.slice(n,n+50);kaBox(`<p>Mengirim ${n} / ${h.kirim.length}…</p>`);
+try{await gsA('putmany',{items})}catch(e){if(e instanceof TypeError)throw e;for(const it of items)await gsA('put',it)}}
+const L=await admData(),ok=h.kirim.filter(x=>L.get(x.key)?.a===x.data.a).length;KA={...h,bulan:P};kaSamakan();
+kaBox(`<p><b>✅ ${ok} dari ${h.kirim.length} masuk ke Admin ${lab(P)}.</b></p>${daftar('Dilewati',h.lewat)}<div class=bar><button id=kacetak class=pri>🖨 Buka kartu tagihan</button><button id=cn class=ghost>Tutup</button></div>`)}
+catch(e){kaBox(`<p>Pengiriman berhenti: ${esc(e.message)}. Tekan lagi "Kirim ke Admin"; yang sudah masuk tidak dikirim dua kali.</p><button id=cn>Tutup</button>`)}
+KB=false}
+document.addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(id==='ka')kaCek();else if(id==='kaya')kaKirim();else if(id==='kaisi'){kaSamakan();$('#md').hidden=true;toast('Bulan lalu disamakan dengan Admin')}else if(id==='kacetak'){$('#md').hidden=true;T=3;C=0;render()}});
+pakai();render();ikutCfg();ikut();setInterval(ikut,60000);
 </script></body></html>
