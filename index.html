@@ -200,7 +200,7 @@ body:R.map(r=>[r.no,r.n,r.lalu??'',r.ini??'',r.pk??'',okR(r)?rp(S.b):'',okR(r)?r
 foot:[[{content:'TOTAL TAGIHAN',colSpan:6,styles:{halign:'center'}},rp(sum(R.filter(okR),'tot')),rp(sum(R.filter(okR),'fin'))]],
 showFoot:'lastPage',theme:'grid',styles:{fontSize:8,cellPadding:1,textColor:0,lineColor:0,lineWidth:.1},headStyles:{fillColor:[221,221,221],textColor:0,halign:'center',valign:'middle'},footStyles:{fillColor:[221,221,221],textColor:0,halign:'right'},columnStyles:cs,
 didParseCell:h=>{if(h.section!=='body')return;const r=R[h.row.index],c=h.column.index;if(!r)return;
-if(c===4&&typeof h.cell.raw==='number'){if(h.cell.raw<0)h.cell.styles.fillColor=[240,150,150];else if(h.cell.raw>=500)h.cell.styles.fillColor=[255,190,110]}
+if(c===4&&typeof h.cell.raw==='number'){if(h.cell.raw<0||r.ini<0)h.cell.styles.fillColor=[255,235,90];else if(h.cell.raw>MAKS)h.cell.styles.fillColor=[240,120,120]}
 if(c===1&&r.m===50000)h.cell.styles.textColor=[220,0,0];
 if(c===7&&okR(r)&&r.fin<=10000)h.cell.styles.fillColor=[217,217,217]},
 margin:{left:mg,right:mg,top:10,bottom:10}});
